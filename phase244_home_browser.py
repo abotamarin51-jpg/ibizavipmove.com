@@ -33,8 +33,10 @@ def main():
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "horizontal overflow "+path
                     for a in page.locator(".ivm-local-hero .ivm-local-actions a").all():
                         assert a.is_visible() and a.get_attribute("href").startswith(("https://wa.me/34600703303?","mailto:partnership@ibizavipmove.com?"))
-                    assert page.locator(".ivm-local-top a[href='/ru/']").is_visible()
-                    assert page.locator(".ivm-local-top a[href='/zh/']").is_visible()
+                    language_link = page.locator(".ivm-local-top .ivm-local-langs a[href='/ru/'][hreflang='ru']")
+                    assert language_link.count() == 1 and language_link.is_visible(), "missing or duplicate language link: ru"
+                    language_link = page.locator(".ivm-local-top .ivm-local-langs a[href='/zh/'][hreflang='zh-Hans']")
+                    assert language_link.count() == 1 and language_link.is_visible(), "missing or duplicate language link: zh-Hans"
                     assert not failures, failures
                     print(f"PASS Phase 244 browser {path} {width}x{height}; no outbound contact")
                 context.close()
