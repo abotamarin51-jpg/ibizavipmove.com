@@ -177,6 +177,7 @@ jobs:
           python3 phase67_final_audit.py
           python3 phase230_questionfinder_faqs.py
           python3 phase174_whatsapp_access.py
+          python3 phase242_es_concierge_link.py --verify
       - name: Test generated contact activation without network calls
         run: |
           node --check _site/assets/premium.js
