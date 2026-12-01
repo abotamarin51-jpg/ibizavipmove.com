@@ -21,11 +21,24 @@ def main():
             browser = pw.chromium.launch(executable_path=chrome,headless=True)
             for width,height in ((390,844),(1366,768)):
                 context = browser.new_context(viewport={"width":width,"height":height},service_workers="block")
-                context.route("**/*",lambda route:route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
+                ga_requests = []
+                def mock_network(route):
+                    url = route.request.url
+                    if url.startswith(origin+"/"):
+                        route.continue_()
+                    elif url.startswith("https://www.googletagmanager.com/gtag/js?"):
+                        ga_requests.append(url)
+                        route.fulfill(status=200,content_type="application/javascript",body="/* mocked; no GA network */")
+                    else:
+                        route.abort()
+                context.route("**/*",mock_network)
                 page = context.new_page()
                 failures = []
                 page.on("response", lambda r: failures.append(r.url) if r.url.startswith(origin+"/") and r.status>=400 else None)
                 for path,lang in (("/ru/","ru"),("/zh/","zh-Hans")):
+                    page.goto(origin+"/",wait_until="domcontentloaded")
+                    page.evaluate("localStorage.removeItem('ivm_analytics_consent_v1')")
+                    ga_requests.clear()
                     assert page.goto(origin+path,wait_until="load").ok
                     assert page.locator("html").get_attribute("lang")==lang
                     assert page.locator("h1").count()==1 and page.locator("h1").is_visible()
@@ -37,8 +50,49 @@ def main():
                     assert language_link.count() == 1 and language_link.is_visible(), "missing or duplicate language link: ru"
                     language_link = page.locator(".ivm-local-top .ivm-local-langs a[href='/zh/'][hreflang='zh-Hans']")
                     assert language_link.count() == 1 and language_link.is_visible(), "missing or duplicate language link: zh-Hans"
+                    assert page.locator("link[rel=icon]").get_attribute("href")=="/favicon.png"
+                    assert page.locator(".ivm-local-hero img").evaluate("img => img.currentSrc.endsWith('hero-mobile.jpg')" if width<700 else "img => img.currentSrc.endsWith('hero-desktop.jpg')")
+                    page.wait_for_function("Boolean(window.IVMCookieConsent)")
+                    consent = page.locator(".ivm-consent")
+                    assert consent.is_visible()
+                    expected = "Разрешить аналитику" if lang=="ru" else "同意分析"
+                    assert consent.locator(".ivm-accept").inner_text()==expected
+                    assert not ga_requests and page.locator("#ivm-ga4-script").count()==0
+                    # Prevent link navigation/app handoff but let the capture tracking handler run.
+                    probe = """() => {
+                      document.addEventListener('click', e => e.preventDefault(), {once:true});
+                      document.querySelector('.ivm-local-hero a[href^="https://wa.me/"]').click();
+                    }"""
+                    event_count = """() => window.dataLayer.filter(x => x[0]==='event').length"""
+                    page.evaluate(probe)
+                    assert page.evaluate(event_count)==0 and not ga_requests
+                    consent.locator(".ivm-reject").click()
+                    assert page.evaluate("window.IVMCookieConsent.status()")=="denied"
+                    page.evaluate(probe)
+                    assert page.evaluate(event_count)==0 and not ga_requests
+                    page.locator(".ivm-cookie-settings").click()
+                    consent.locator(".ivm-accept").click()
+                    page.wait_for_function("Boolean(document.getElementById('ivm-ga4-script'))")
+                    page.wait_for_load_state("networkidle")
+                    assert len(ga_requests)==1 and "G-C21ZKM1V3K" in ga_requests[0]
+                    for prefix in ("https://wa.me/","mailto:","tel:"):
+                        page.evaluate("""prefix => {
+                          const a = Array.from(document.querySelectorAll('a[href]')).find(el => el.getAttribute('href').startsWith(prefix));
+                          document.addEventListener('click', e => e.preventDefault(), {once:true});
+                          a.click();
+                        }""",prefix)
+                    events = page.evaluate("() => dataLayer.filter(x=>x[0]==='event').map(x=>[x[1],x[2]])")
+                    assert [x[0] for x in events]==["whatsapp_click","email_click","phone_click"], events
+                    assert all(x[1]["page_language"]==lang and x[1]["page_path"]==path and "link_url" not in x[1] for x in events)
+                    page.locator(".ivm-cookie-settings").click()
+                    with page.expect_navigation(wait_until="load"):
+                        consent.locator(".ivm-reject").click()
+                    assert page.evaluate("window.IVMCookieConsent.status()")=="denied"
+                    assert page.locator("#ivm-ga4-script").count()==0 and len(ga_requests)==1
+                    page.evaluate(probe)
+                    assert page.evaluate(event_count)==0
                     assert not failures, failures
-                    print(f"PASS Phase 244 browser {path} {width}x{height}; no outbound contact")
+                    print(f"PASS Phase 244 browser {path} {width}x{height}; localized consent, responsive image, three conversion events, withdrawal; no outbound contact or GA network")
                 context.close()
             browser.close()
     finally:
