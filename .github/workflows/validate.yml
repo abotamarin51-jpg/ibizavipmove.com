@@ -177,6 +177,7 @@ jobs:
           python3 phase67_final_audit.py
           python3 phase230_questionfinder_faqs.py
           python3 phase174_whatsapp_access.py
+          python3 phase242_es_concierge_link.py --verify
           python3 phase244_ru_zh_homepages.py
           python3 phase67_final_audit.py
           python3 phase244_ru_zh_homepages.py --verify
