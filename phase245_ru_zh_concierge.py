@@ -60,7 +60,7 @@ def render(k,css):
         return f'<a class="text-link" href="{path}"'+(' hreflang="en"' if english else '')+f'>{e(label)}</a>'
     def section(heading,paragraph,extra=""):
         return f'<section><h2>{e(heading)}</h2><p>{e(paragraph)}</p>{extra}</section>'
-    cards=''.join(f'<article><h3>{e(a)}</h3><p>{e(b)}</p>{link(p,t["more"])}</article>' for a,b,p in t["services"])
+    cards=''.join(f'<article><h3>{e(a)}</h3><p>{e(b)}</p>{link(p,label)}</article>' for (a,b,p),label in zip(t["services"],t["serviceLinks"]))
     timeline=''.join(f'<article><h3>{e(a)}</h3><p>{e(b)}</p></article>' for a,b in t["timeline"])
     faq=''.join(f'<article><h3>{e(q)}</h3><p>{e(a)}</p></article>' for q,a in t["faq"])
     content='<div class="ivm-concierge-body">'
@@ -99,6 +99,9 @@ def verify():
         for prefix in (h.WA+"?text=","mailto:"+h.MAIL+"?",h.TEL):
             check(any(x.startswith(prefix) for x in hrefs),"missing contact "+prefix)
         check(all(escape(q) in html and escape(a) in html for q,a in t["faq"]),"visible FAQ")
+        check(len(t["serviceLinks"])==len(t["services"])==6 and len(set(t["serviceLinks"]))==6,"distinct descriptive service anchors")
+        for (_,_,target),label in zip(t["services"],t["serviceLinks"]):
+            check(f'href="{target}" hreflang="en">{escape(label)}</a>' in html,"localized descriptive anchor "+target)
         check(read(page(h.HOMES[k])).count(home_add(k))==1,"localized homepage discovery")
         check(h.alts(read(page(h.HOMES[k])))==h.expected_alts(),"homepage alternates preserved")
         check((ROOT/"assets/images/hero-mobile.jpg").is_file() and h.CONSENT_ASSET.read_bytes()==h.CONSENT_SOURCE.read_bytes(),"shared assets")

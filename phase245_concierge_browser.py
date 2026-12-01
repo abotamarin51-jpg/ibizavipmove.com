@@ -93,6 +93,10 @@ def main():
                     assert page.evaluate(event_count)==0
                     assert page.locator('.ivm-concierge-body .ivm-local-faq article').count()==7
                     assert page.locator('.ivm-concierge-body .ivm-concierge-grid article').count()==6
+                    links = page.locator('.ivm-concierge-body .ivm-concierge-grid article a')
+                    labels = links.all_inner_texts()
+                    assert len(labels)==6 and len(set(labels))==6
+                    assert all(a.is_visible() and a.get_attribute('hreflang')=='en' for a in links.all())
                     assert page.locator('.ivm-breadcrumb a').get_attribute('href')==('/ru/' if lang=='ru' else '/zh/')
                     assert not failures, failures
                     print(f"PASS Phase 245 browser {path} {width}x{height}; localized consent, responsive image, three conversion events, withdrawal; no outbound contact or GA network")
