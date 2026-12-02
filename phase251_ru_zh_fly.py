@@ -165,7 +165,7 @@ def render(k, stylesheet):
         "<article><h3>"+escape(item["question"])+"</h3><p>"+escape(item["answer"])+"</p></article>" for item in t["faq"]
     )+"</section>"
     content += '<p><a class="text-link" href="'+h.HOMES[k]+'">'+escape(t["back_home"])+"</a></p></div>"
-    crumb = '<nav class="ivm-breadcrumb" aria-label="'+escape(t["back_home"])+'"><a href="'+h.HOMES[k]+'">'+escape(t["back_home"])+'</a> / <span aria-current="page">'+escape(t["service_name"])+"</span></nav>"
+    crumb = '<nav class="ivm-breadcrumb" aria-label="'+("Навигационная цепочка" if k == "ru" else "面包屑导航")+'"><a href="'+h.HOMES[k]+'">'+escape(t["back_home"])+'</a> / <span aria-current="page">'+escape(t["service_name"])+"</span></nav>"
     top = top.replace('<main id="main-content">', '<main id="main-content">'+crumb, 1)
     output = head+"</head>"+top+content+closing+"</main>"+footer
     generated_email = "mailto:"+h.MAIL+"?subject="+quote("Ibiza VIP Move — "+t["h1"])+"&body="+quote(t["prefills"]["whatsapp"])

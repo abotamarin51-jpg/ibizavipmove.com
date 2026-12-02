@@ -130,3 +130,8 @@ After a separately authorized publication:
 
 Do not submit unpublished draft URLs, bulk-request the unchanged 182 URLs,
 change Maps, or mix Ibiza Private Drivers into this work.
+
+Official indexing references:
+
+- https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl
+- https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect
