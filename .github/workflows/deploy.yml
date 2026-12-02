@@ -274,6 +274,8 @@ jobs:
           python3 phase247_ru_zh_yachts.py --verify
           python3 phase248_ru_zh_chauffeur.py
           python3 phase248_ru_zh_chauffeur.py --verify
+          python3 phase250_ru_zh_access.py
+          python3 phase250_ru_zh_access.py --verify
           "$RUNNER_TEMP/ivm-image-tools/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: "playwright==1.57.0"
           "$RUNNER_TEMP/ivm-image-tools/bin/python" tests/phase174_browser_check.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase244_home_browser.py
@@ -281,6 +283,7 @@ jobs:
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase246_villas_browser.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase247_yachts_browser.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase248_chauffeur_browser.py
+          "$RUNNER_TEMP/ivm-image-tools/bin/python" phase250_access_browser.py
           cp 4bc81edf337bdca6f1912b4379afc992.txt _site/4bc81edf337bdca6f1912b4379afc992.txt
           test "$(cat _site/4bc81edf337bdca6f1912b4379afc992.txt)" = "4bc81edf337bdca6f1912b4379afc992"
 
