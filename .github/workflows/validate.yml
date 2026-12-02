@@ -183,6 +183,8 @@ jobs:
           python3 phase244_ru_zh_homepages.py --verify
           python3 phase245_ru_zh_concierge.py
           python3 phase245_ru_zh_concierge.py --verify
+          python3 phase246_ru_zh_villas.py
+          python3 phase246_ru_zh_villas.py --verify
       - name: Test generated contact activation without network calls
         run: |
           node --check _site/assets/premium.js
@@ -191,6 +193,11 @@ jobs:
           "$RUNNER_TEMP/ivm-image-tools/bin/python" tests/phase174_browser_check.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase244_home_browser.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase245_concierge_browser.py
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-cache -f
+          fc-match 'Noto Sans CJK SC:lang=zh-cn'
+          IVM_REQUIRE_CJK_FONT=1 "$RUNNER_TEMP/ivm-image-tools/bin/python" phase246_villas_browser.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase107_dmc_contact_review.py
       - name: Review Contact handoff in desktop and mobile browsers
         run: |
@@ -212,6 +219,14 @@ jobs:
         with:
           name: ibiza-vip-move-destination-review
           path: ${{ runner.temp }}/ivm-destination-review
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Upload private villas visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ibiza-vip-move-villas-review
+          path: ${{ runner.temp }}/ivm-villas-review
           if-no-files-found: warn
           retention-days: 3
       - name: Upload validated preview artifact
