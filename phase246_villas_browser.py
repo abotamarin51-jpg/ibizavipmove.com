@@ -61,6 +61,19 @@ def main():
                     assert consent.is_visible()
                     expected = "Разрешить аналитику" if lang=="ru" else "同意分析"
                     assert consent.locator(".ivm-accept").inner_text()==expected
+                    if lang=="zh-Hans" and os.environ.get("IVM_REQUIRE_CJK_FONT")=="1":
+                        page.evaluate("document.fonts.ready")
+                        session=context.new_cdp_session(page)
+                        session.send("DOM.enable")
+                        session.send("CSS.enable")
+                        root=session.send("DOM.getDocument")["root"]["nodeId"]
+                        for selector in ("h1",".ivm-consent-copy",".ivm-consent .ivm-accept"):
+                            node=session.send("DOM.querySelector",{"nodeId":root,"selector":selector})["nodeId"]
+                            assert node, selector
+                            fonts=session.send("CSS.getPlatformFontsForNode",{"nodeId":node})["fonts"]
+                            assert any("Noto Sans CJK" in f["familyName"] and f["glyphCount"]>0 for f in fonts), (selector,fonts)
+                            print(f"PASS Phase 246 Chinese glyph font {width} {selector}: {fonts}")
+                        session.detach()
                     assert not ga_requests and page.locator("#ivm-ga4-script").count()==0
                     evidence=Path(os.environ.get("RUNNER_TEMP",tempfile.gettempdir()))/"ivm-villas-review"
                     evidence.mkdir(parents=True,exist_ok=True)
