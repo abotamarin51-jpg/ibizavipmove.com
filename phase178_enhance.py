@@ -18,6 +18,9 @@ from phase192_booking_clarity import enhance as enhance_booking_clarity
 from phase193_approved_copy import enhance as enhance_seo_copy
 from phase195_yacht_fr_brief import enhance as enhance_french_yacht_brief
 from phase196_yacht_en_brief import enhance as enhance_english_yacht_brief
+from phase241_villa_internal_link import enhance as enhance_villa_internal_link
+from phase242_es_concierge_link import enhance as enhance_es_concierge_link
+from phase238_dmc_proof_first import enhance as enhance_dmc_proof_first
 
 
 # One Home-only editorial refinement. Preserve SEO metadata, headings, layout and contact routes.
@@ -280,3 +283,6 @@ if __name__ == '__main__':
     enhance_german_international_contact_label()
     enhance_spanish_international_contact_label()
     enhance_arabic_international_contact_label()
+    enhance_dmc_proof_first()
+    enhance_villa_internal_link()
+    enhance_es_concierge_link()

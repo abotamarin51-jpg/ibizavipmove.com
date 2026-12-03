@@ -177,12 +177,43 @@ jobs:
           python3 phase67_final_audit.py
           python3 phase230_questionfinder_faqs.py
           python3 phase174_whatsapp_access.py
+          python3 phase242_es_concierge_link.py --verify
+          python3 phase244_ru_zh_homepages.py
+          python3 phase67_final_audit.py
+          python3 phase244_ru_zh_homepages.py --verify
+          python3 phase245_ru_zh_concierge.py
+          python3 phase245_ru_zh_concierge.py --verify
+          python3 phase246_ru_zh_villas.py
+          python3 phase246_ru_zh_villas.py --verify
+          python3 phase247_ru_zh_yachts.py
+          python3 phase247_ru_zh_yachts.py --verify
+          python3 phase248_ru_zh_chauffeur.py
+          python3 phase248_ru_zh_chauffeur.py --verify
+          python3 phase250_ru_zh_access.py
+          python3 phase250_ru_zh_access.py --verify
+          python3 phase251_fly_preservation.py --capture
+          python3 phase251_ru_zh_fly.py
+          python3 phase251_ru_zh_fly.py --verify
+          python3 phase251_fly_preservation.py --verify
+          python3 phase251_ru_zh_fly.py  # Verify idempotence
+          python3 phase251_fly_preservation.py --verify
       - name: Test generated contact activation without network calls
         run: |
           node --check _site/assets/premium.js
           node tests/phone-activation.cjs _site/assets/premium.js
           "$RUNNER_TEMP/ivm-image-tools/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: "playwright==1.57.0"
           "$RUNNER_TEMP/ivm-image-tools/bin/python" tests/phase174_browser_check.py
+          "$RUNNER_TEMP/ivm-image-tools/bin/python" phase244_home_browser.py
+          "$RUNNER_TEMP/ivm-image-tools/bin/python" phase245_concierge_browser.py
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-cache -f
+          fc-match 'Noto Sans CJK SC:lang=zh-cn'
+          IVM_REQUIRE_CJK_FONT=1 "$RUNNER_TEMP/ivm-image-tools/bin/python" phase246_villas_browser.py
+          IVM_REQUIRE_CJK_FONT=1 "$RUNNER_TEMP/ivm-image-tools/bin/python" phase247_yachts_browser.py
+          IVM_REQUIRE_CJK_FONT=1 "$RUNNER_TEMP/ivm-image-tools/bin/python" phase248_chauffeur_browser.py
+          IVM_REQUIRE_CJK_FONT=1 "$RUNNER_TEMP/ivm-image-tools/bin/python" phase250_access_browser.py
+          IVM_REQUIRE_CJK_FONT=1 IVM_CHECK_LEGACY_FLY=1 "$RUNNER_TEMP/ivm-image-tools/bin/python" phase251_fly_browser.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase107_dmc_contact_review.py
       - name: Review Contact handoff in desktop and mobile browsers
         run: |
@@ -204,6 +235,46 @@ jobs:
         with:
           name: ibiza-vip-move-destination-review
           path: ${{ runner.temp }}/ivm-destination-review
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Upload private villas visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ibiza-vip-move-villas-review
+          path: ${{ runner.temp }}/ivm-villas-review
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Upload private yacht visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ibiza-vip-move-yachts-review
+          path: ${{ runner.temp }}/ivm-yachts-review
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Upload private chauffeur visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ibiza-vip-move-chauffeur-review
+          path: ${{ runner.temp }}/ivm-chauffeur-review
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Upload ACCESS visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ibiza-vip-move-access-review
+          path: ${{ runner.temp }}/ivm-access-review
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Upload FLY preservation and visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ibiza-vip-move-fly-review
+          path: ${{ runner.temp }}/ivm-fly-review
           if-no-files-found: warn
           retention-days: 3
       - name: Upload validated preview artifact
