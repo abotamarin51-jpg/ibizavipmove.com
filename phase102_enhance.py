@@ -391,6 +391,55 @@ def render_body(data):
 <section class="closing-simple"><h2>Need an Ibiza-based point of contact?</h2><p>Share dates, guests and the main requirement. We will clarify the next practical step.</p><a class="btn dark" href="/contact/">Start your brief</a></section>'''
 
 
+def correct_dmc_inherited_navigation_and_image(html):
+    """Keep DMC's own language navigation and image metadata service-specific."""
+    bars = re.findall(r'<aside class="ivm-language-bar"[^>]*>.*?</aside>', html, re.S)
+    if len(bars) != 1:
+        raise SystemExit('Phase 102 DMC: expected one inherited language bar')
+    old_bar = bars[0]
+    links = re.findall(r'<a\b[^>]*>.*?</a>', old_bar, re.S)
+    expected_destinations = [
+        BASE + '/private-concierge-ibiza/',
+        BASE + '/es/concierge-privado-ibiza/',
+        BASE + '/fr/conciergerie-privee-ibiza/',
+        BASE + '/de/privater-concierge-ibiza/',
+        BASE + '/ar/private-concierge-ibiza/',
+    ]
+    if len(links) != 5 or any(f'href="{url}"' not in tag for tag, url in zip(links, expected_destinations)):
+        raise SystemExit('Phase 102 DMC: review changed Concierge language destinations')
+    if old_bar.count('aria-current="page"') != 1 or 'aria-current="page"' not in links[0]:
+        raise SystemExit('Phase 102 DMC: review changed current-language semantics')
+    new_bar = (
+        '<aside class="ivm-language-bar" aria-label="Destination Management and Concierge languages">'
+        '<div class="ivm-language-inner"><div class="ivm-language-label">Current page</div>'
+        '<nav class="ivm-language-links" aria-label="Current Destination Management page">'
+        f'<a href="{BASE}/destination-management-ibiza/" hreflang="en" lang="en" aria-current="page">'
+        '<b>Destination Management · English</b></a></nav></div>'
+        '<div class="ivm-language-inner"><div class="ivm-language-label">Private Concierge in other languages</div>'
+        '<nav class="ivm-language-links" aria-label="Private Concierge in other languages">'
+        + ''.join(links[1:]) + '</nav></div></aside>'
+    )
+    html = html.replace(old_bar, new_bar, 1)
+
+    old_item = f'<meta itemprop="image" content="{BASE}/assets/images/bespoke.jpg">'
+    old_secure = f'<meta property="og:image:secure_url" content="{BASE}/assets/images/bespoke.jpg">'
+    old_alt = '<meta property="og:image:alt" content="Private Concierge Ibiza · Ibiza VIP Move">'
+    image = f'{BASE}/assets/images/events.jpg'
+    root_image = f'<meta property="og:image" content="{image}">'
+    for tag in (old_item, old_secure, old_alt, root_image):
+        if html.count(tag) != 1:
+            raise SystemExit('Phase 102 DMC: review changed inherited image metadata')
+    html = html.replace(old_item, f'<meta itemprop="image" content="{image}">', 1)
+    html = html.replace(old_secure, '', 1).replace(old_alt, '', 1)
+    html = html.replace(
+        root_image,
+        root_image + f'<meta property="og:image:secure_url" content="{image}">'
+        '<meta property="og:image:alt" content="Elegant dining table prepared for a private event">',
+        1,
+    )
+    return html
+
+
 def build_page(template, data):
     html = template
     # Remove template-specific search metadata and structured data, keeping global
@@ -439,6 +488,8 @@ def build_page(template, data):
     html, count = re.subn(r'<main\b[^>]*>.*?</main>', '<main>' + body + '</main>', html, count=1, flags=re.I | re.S)
     if count != 1:
         raise SystemExit(f'Phase 102 template main replacement failed for {data["slug"]}: {count}')
+    if data['slug'] == 'destination-management-ibiza':
+        html = correct_dmc_inherited_navigation_and_image(html)
     return html
 
 
