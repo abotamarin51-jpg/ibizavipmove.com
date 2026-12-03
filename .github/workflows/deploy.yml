@@ -276,6 +276,12 @@ jobs:
           python3 phase248_ru_zh_chauffeur.py --verify
           python3 phase250_ru_zh_access.py
           python3 phase250_ru_zh_access.py --verify
+          python3 phase251_fly_preservation.py --capture
+          python3 phase251_ru_zh_fly.py
+          python3 phase251_ru_zh_fly.py --verify
+          python3 phase251_fly_preservation.py --verify
+          python3 phase251_ru_zh_fly.py  # Verify idempotence
+          python3 phase251_fly_preservation.py --verify
           "$RUNNER_TEMP/ivm-image-tools/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: "playwright==1.57.0"
           "$RUNNER_TEMP/ivm-image-tools/bin/python" tests/phase174_browser_check.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase244_home_browser.py
@@ -284,6 +290,11 @@ jobs:
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase247_yachts_browser.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase248_chauffeur_browser.py
           "$RUNNER_TEMP/ivm-image-tools/bin/python" phase250_access_browser.py
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-cache -f
+          fc-match 'Noto Sans CJK SC:lang=zh-cn'
+          IVM_REQUIRE_CJK_FONT=1 IVM_CHECK_LEGACY_FLY=1 "$RUNNER_TEMP/ivm-image-tools/bin/python" phase251_fly_browser.py
           cp 4bc81edf337bdca6f1912b4379afc992.txt _site/4bc81edf337bdca6f1912b4379afc992.txt
           test "$(cat _site/4bc81edf337bdca6f1912b4379afc992.txt)" = "4bc81edf337bdca6f1912b4379afc992"
 
