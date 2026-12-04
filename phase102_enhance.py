@@ -490,6 +490,15 @@ def build_page(template, data):
         raise SystemExit(f'Phase 102 template main replacement failed for {data["slug"]}: {count}')
     if data['slug'] == 'destination-management-ibiza':
         html = correct_dmc_inherited_navigation_and_image(html)
+        # On very narrow screens the inherited wordmark minimum squeezes
+        # the 52px menu control out of the viewport. Keep this override DMC-only.
+        dmc_narrow_header = (
+            '<style id="ivm-dmc-narrow-header">@media(max-width:359px){'
+            'body.ivm-signature-inner .site-header .wordmark{min-width:0;flex:1 1 auto}'
+            'body.ivm-signature-inner .site-header .menu-btn{flex:0 0 52px}'
+            '}</style>'
+        )
+        html = html.replace('</head>', dmc_narrow_header + '</head>', 1)
     return html
 
 
