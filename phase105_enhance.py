@@ -34,12 +34,18 @@ def page(path):
     return ROOT / path.strip('/') / 'index.html'
 
 
-def evidence_section(title, case_url, case_label):
+def evidence_section(title, case_url, case_label, *, wedding_case=False):
+    wedding_evidence = (
+        '<h3>Luxury wedding guest transport in Ibiza</h3>'
+        '<p>We coordinated private transport for 21 wedding guests across three hotels in northern Ibiza. '
+        'Pickups were organised by hotel, with return journeys arranged after the celebrations.</p>'
+    ) if wedding_case else ''
     return (
         '<section class="partners-strip ivm-phase105-proof" aria-label="Operational evidence">'
         '<div><div class="kicker dark">Operational evidence</div>'
         f'<h2>{escape(title)}</h2>'
         '<p>Ibiza VIP Move publishes anonymized operating cases and field observations so private clients and professional partners can evaluate how the coordination model works before sending a brief.</p>'
+        f'{wedding_evidence}'
         '<p>'
         f'<a class="text-link" href="{escape(case_url, quote=True)}">{escape(case_label)}</a> · '
         '<a class="text-link" href="/ibiza-luxury-operations-report-2026/">Ibiza Luxury Operations Report 2026</a> · '
@@ -57,7 +63,9 @@ for path, (title, case_url, case_label) in PAGES.items():
     html = target.read_text(encoding='utf-8')
     if 'ivm-phase105-proof' in html:
         raise SystemExit(f'Phase 105 duplicate proof section: {path}')
-    section = evidence_section(title, case_url, case_label)
+    section = evidence_section(
+        title, case_url, case_label, wedding_case=(path == '/private-chauffeur-ibiza/')
+    )
 
     # Keep operational evidence close to the decision point: immediately before
     # the page's final closing CTA when one exists, otherwise before </main>.
