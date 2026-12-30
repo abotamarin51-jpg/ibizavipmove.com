@@ -196,6 +196,43 @@ def enhance_villa_staffing_brief():
     print('PASS: Villa staffing brief — practical scope guidance and existing staffing route')
 
 
+def enhance_villa_concierge_intake():
+    """Clarify both villa enquiry routes on the existing English page only."""
+    path = Path('_site/luxury-villas-ibiza/index.html')
+    detail = ('<p>We focus on the complete stay rather than a property alone. '
+              'Availability, terms and supplier details are confirmed for the '
+              'specific request before any reservation is accepted.</p>')
+    block = (
+        '<h3 id="villa-concierge-intake">Private Villa Concierge in Ibiza — Even If You\'ve Already Booked Your Villa</h3>'
+        '<p>Whether you are looking for an exceptional private residence or have already secured your villa, '
+        'Ibiza VIP Move can coordinate your entire stay: private chefs, household staff, dedicated chauffeurs, '
+        'yacht charters, VIP reservations and security through licensed providers. One local contact keeps your '
+        'villa access, chef service, chauffeur pickups and marina departures on the same schedule, with '
+        'availability and terms confirmed separately for each service.</p>'
+        '<p>If your villa is already booked, share your dates, area, guest count and the services you need. '
+        'If you\'re still looking, add the number of bedrooms and approximate budget. Services inside the villa '
+        'are subject to agreed access arrangements.</p>'
+    )
+    html = path.read_text(encoding='utf-8')
+    canonical = '<link rel="canonical" href="https://ibizavipmove.com/luxury-villas-ibiza/">'
+    if html.count(canonical) != 1 or '<html lang="en"' not in html:
+        raise SystemExit('Villa intake: unexpected page identity')
+    if html.count(detail) != 1:
+        raise SystemExit('Villa intake: expected one existing private-coordination paragraph')
+    marker = 'id="villa-concierge-intake"'
+    if html.count(detail + block) == 1 and html.count(marker) == 1:
+        print('PASS: Villa concierge intake already applied, no duplicate')
+        return
+    if marker in html or block in html:
+        raise SystemExit('Villa intake: unexpected existing block')
+    updated = html.replace(detail, detail + block, 1)
+    if (updated.count(block) != 1 or updated.replace(block, '', 1) != html
+            or updated.split('</head>', 1)[0] != html.split('</head>', 1)[0]):
+        raise SystemExit('Villa intake: unexpected content or metadata change')
+    path.write_text(updated, encoding='utf-8')
+    print('PASS: Villa concierge intake — one English block, existing page preserved')
+
+
 def enhance_assistant_villa_checklist():
     """Add an assistant's practical brief to the existing English villa note."""
     from phase124_enhance import MOD_META_RE, rewrite_article_schema
@@ -269,6 +306,7 @@ if __name__ == '__main__':
     enhance_personal_concierge_context()
     enhance_vip_services_context()
     enhance_villa_staffing_brief()
+    enhance_villa_concierge_intake()
     enhance_assistant_villa_checklist()
     add_google_maps_profile_links()
     enhance_customer_questions()
