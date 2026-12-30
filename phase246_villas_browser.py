@@ -1,4 +1,4 @@
-"""Read-only local browser gate for the two localized villa pages; no external sends."""
+"""Read-only browser gate for villa pages; no external sends."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,6 +11,37 @@ from playwright.sync_api import sync_playwright
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+
+def review_english_intake(browser, origin):
+    """Check only the new English block and the unchanged local request route."""
+    for width, height in ((320, 844), (390, 844), (1366, 768)):
+        context = browser.new_context(viewport={"width": width, "height": height}, service_workers="block")
+        context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin + "/") else route.abort())
+        page = context.new_page()
+        assert page.goto(origin + "/luxury-villas-ibiza/", wait_until="load").ok
+        assert page.locator("html").get_attribute("lang") == "en"
+        assert page.locator("h1").count() == 1
+        assert page.locator('link[rel="canonical"]').get_attribute("href") == "https://ibizavipmove.com/luxury-villas-ibiza/"
+        page.evaluate("document.fonts.ready")
+        heading = page.locator("#villa-concierge-intake")
+        assert heading.count() == 1 and heading.is_visible()
+        assert heading.text_content() == "Private Villa Concierge in Ibiza — Even If You've Already Booked Your Villa"
+        for selector in ("#villa-concierge-intake", "#villa-concierge-intake + p", "#villa-concierge-intake + p + p"):
+            element = page.locator(selector)
+            assert element.count() == 1 and element.is_visible(), selector
+            assert element.evaluate("e => {const r = e.getBoundingClientRect();return r.left >= -1 && r.right <= innerWidth+1 && e.scrollWidth <= e.clientWidth+1; }"), (width, selector)
+        consent = page.locator(".ivm-consent .ivm-reject")
+        if consent.is_visible():
+            consent.click()
+        quote = page.locator('#service-booking a[href="/contact/?service=villas"]')
+        assert quote.count() == 1 and quote.is_visible()
+        quote.click()
+        assert page.url == origin + "/contact/?service=villas"
+        assert page.locator("#conciergeForm").count() == 1
+        context.close()
+        print(f"PASS English villa intake {width}px: block fits, existing local form opens, no external traffic or submission")
+
 
 def main():
     chrome = next((shutil.which(n) for n in ("google-chrome","google-chrome-stable","chromium","chromium-browser") if shutil.which(n)), None)
@@ -128,6 +159,7 @@ def main():
                     assert not failures, failures
                     print(f"PASS Phase 246 browser {path} {width}x{height}; localized consent, responsive image, three conversion events, withdrawal; no outbound contact or GA network")
                 context.close()
+            review_english_intake(browser, origin)
             browser.close()
     finally:
         server.shutdown()
